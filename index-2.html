@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Carnet du Professeur Corvus — escape game ornithologique</title>
+<meta name="description" content="Escape game de 15 minutes : identifiez six espèces, déduisez, déchiffrez le carnet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Karla:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#eef2e9;
+  --card:#fffefb;
+  --card2:#f7f9f2;
+  --ink:#1b3a40;
+  --ink-soft:#5f767b;
+  --ink-faint:#93a5a6;
+  --rule:#ccd8ce;
+  --ochre:#d99a17;
+  --ochre-soft:#f6e6c0;
+  --kf:#1c86ad;
+  --kf-soft:#d6ecf4;
+  --berry:#b23a55;
+  --berry-soft:#f7dfe4;
+  --leaf:#5d8f4e;
+  --leaf-soft:#e0eed9;
+  --display:'Fraunces',Georgia,serif;
+  --body:'Karla',system-ui,sans-serif;
+  --shadow:0 2px 0 var(--rule), 0 14px 30px rgba(27,58,64,.09);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--body);color:var(--ink);font-size:17px;line-height:1.55;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(760px 420px at 88% -6%, rgba(214,236,244,.85), transparent 62%),
+    radial-gradient(680px 400px at 4% 102%, rgba(224,238,217,.9), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(27,58,64,.028) 0 1px, transparent 1px 26px);
+  min-height:100vh;
+}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.12;letter-spacing:-.01em}
+button{font-family:var(--body);cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+
+/* boutons */
+.btn{
+  font-family:var(--body);font-weight:700;font-size:16px;letter-spacing:.02em;
+  background:var(--ink);color:#fffefb;border:none;border-radius:2px;padding:12px 26px;
+  box-shadow:0 3px 0 #0f272c;transition:transform .12s, box-shadow .12s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 5px 0 #0f272c}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 0 #0f272c}
+.btn.gold{background:var(--ochre);color:#3a2a06;box-shadow:0 3px 0 #ab7a10}
+.btn.gold:hover{box-shadow:0 5px 0 #ab7a10}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink);box-shadow:none;padding:10px 20px}
+.btn.ghost:hover{background:var(--ink);color:#fffefb;transform:none}
+.btn.sm{font-size:14px;padding:8px 16px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+:focus-visible{outline:3px solid var(--kf);outline-offset:2px}
+
+/* écrans */
+.screen{display:none;padding:26px 0 90px}
+.screen.active{display:block}
+#screen-title.active{display:grid;place-items:center;min-height:100vh;padding:30px 0}
+
+/* ---- titre ---- */
+.hero{
+  background:var(--card);border:1px solid var(--rule);border-radius:3px;
+  box-shadow:var(--shadow);max-width:760px;padding:0 0 34px;overflow:hidden;
+}
+.hero-band{
+  background:var(--ink);color:#f4f7ee;padding:12px 30px;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.hero-band .k{font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:700}
+.hero-band .r{font-size:12px;letter-spacing:.14em;color:#a9c3c6}
+.hero-inner{padding:30px 34px 0}
+.hero h1{font-size:clamp(34px,5.6vw,54px);margin-bottom:6px}
+.hero .lede{font-family:var(--display);font-style:italic;font-size:21px;color:var(--ink-soft);margin-bottom:20px}
+.letter{
+  background:var(--card2);border-left:4px solid var(--ochre);padding:20px 24px;
+  font-family:var(--display);font-size:17.5px;
+}
+.letter b{color:var(--berry)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:14px;margin:22px 0 24px}
+.fact{background:var(--card2);border:1px solid var(--rule);padding:12px 14px}
+.fact .n{font-family:var(--display);font-size:26px;font-weight:700;color:var(--kf);line-height:1}
+.fact .t{font-size:13.5px;color:var(--ink-soft);margin-top:2px}
+
+/* ---- barre de progression ---- */
+#topbar{position:sticky;top:0;z-index:20;background:rgba(238,242,233,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule);display:none}
+#topbar.on{display:block}
+.topbar-in{max-width:1080px;margin:0 auto;padding:9px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.steps{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.step{
+  display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;
+  padding:5px 12px;border:1.5px solid var(--rule);background:var(--card);color:var(--ink-faint);
+}
+.step .rn{font-family:var(--display);font-size:14px}
+.step.now{border-color:var(--ink);color:var(--ink)}
+.step.done{border-color:var(--leaf);color:var(--leaf);background:var(--leaf-soft)}
+#clock{font-family:var(--display);font-weight:700;font-size:19px;color:var(--ink);letter-spacing:.04em}
+
+/* ---- planches ---- */
+.plate-head{margin:26px 0 20px;display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.plate-num{
+  font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.16em;
+  background:var(--ink);color:#f4f7ee;padding:6px 13px;flex:none;margin-top:5px;
+}
+.plate-head h2{font-size:clamp(27px,4.2vw,38px)}
+.plate-head .sub{font-family:var(--display);font-style:italic;color:var(--ink-soft);font-size:18px;max-width:640px;margin-top:4px}
+
+/* grille des spécimens */
+.specimens{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px}
+.spec{
+  background:var(--card);border:1px solid var(--rule);box-shadow:var(--shadow);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.spec .fig{
+  background:linear-gradient(175deg,#f2f8fa,#eaf1e6);border-bottom:1px solid var(--rule);
+  position:relative;padding:6px;
+}
+.spec .fig svg{width:100%;height:auto;display:block}
+.spec .tag{
+  position:absolute;top:10px;left:10px;background:var(--card);border:1px solid var(--rule);
+  font-family:var(--display);font-weight:700;font-size:13px;padding:2px 9px;letter-spacing:.08em;
+}
+.spec .note{padding:14px 16px 4px;font-size:15.2px;color:var(--ink-soft);flex:1}
+.spec .note b{color:var(--ink);font-weight:700}
+.spec .pick{padding:10px 16px 16px}
+.spec select{
+  width:100%;font-family:var(--body);font-size:15.5px;padding:10px 12px;
+  border:1.5px solid var(--rule);background:var(--card2);color:var(--ink);border-radius:2px;
+}
+.spec select:focus{outline:none;border-color:var(--kf)}
+.spec.right{border-color:var(--leaf)}
+.spec.right .fig{background:linear-gradient(175deg,#ecf6e7,#e2efdb)}
+.spec.right select{border-color:var(--leaf);background:var(--leaf-soft);font-weight:700}
+
+/* fiches révélées */
+.fiches{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin-top:8px}
+.fiche{background:var(--card);border:1px solid var(--rule);padding:12px 14px;display:flex;gap:12px;align-items:center}
+.fiche .rn{font-family:var(--display);font-weight:700;font-size:20px;color:var(--ochre);background:var(--ochre-soft);width:40px;height:40px;display:grid;place-items:center;flex:none}
+.fiche .nm{font-weight:700;font-size:15px;line-height:1.25}
+.fiche .ln{font-size:13.5px;color:var(--ink-soft)}
+
+/* mangeoires */
+.feeders{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:18px 0 6px}
+.feeder{background:var(--card);border:1px solid var(--rule);box-shadow:var(--shadow);padding:10px 8px;text-align:center}
+.feeder .pos{font-family:var(--display);font-weight:700;font-size:13px;color:var(--ink-faint);letter-spacing:.14em}
+.feeder .slot{margin:8px 0;min-height:66px;display:grid;place-items:center;background:var(--card2);border:1px dashed var(--rule)}
+.feeder .slot svg{width:58px;height:58px}
+.feeder select{width:100%;font-family:var(--body);font-size:13.5px;padding:7px 5px;border:1.5px solid var(--rule);background:var(--card2);color:var(--ink)}
+.feeder select:focus{outline:none;border-color:var(--kf)}
+.clue-list{display:grid;gap:9px;margin:6px 0 4px}
+.clue-list li{
+  list-style:none;background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--kf);
+  padding:11px 15px;font-size:16px;
+}
+.clue-list li .rn{font-family:var(--display);font-weight:700;color:var(--kf);margin-right:8px}
+
+/* carnet chiffré */
+.cipher-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin:16px 0}
+.cipher-cell{background:var(--card);border:1px solid var(--rule);padding:12px;text-align:center}
+.cipher-cell .nm{font-weight:700;font-size:14px}
+.cipher-cell .meta{font-size:13px;color:var(--ink-soft);margin-top:3px}
+.wordbox{display:flex;gap:9px;justify-content:center;margin:20px 0 6px;flex-wrap:wrap}
+.wordbox input{
+  width:56px;height:68px;text-align:center;font-family:var(--display);font-weight:700;font-size:32px;
+  text-transform:uppercase;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);
+}
+.wordbox input:focus{outline:none;border-color:var(--ochre);background:#fffdf5}
+
+/* panneaux */
+.panel{background:var(--card);border:1px solid var(--rule);box-shadow:var(--shadow);padding:22px 24px;margin-top:18px}
+.panel h3{font-size:21px;margin-bottom:8px}
+.scroll-note{background:var(--ochre-soft);border:1px solid #e8cf94;padding:16px 20px;font-family:var(--display);font-size:17.5px;margin-top:14px}
+.scroll-note b{color:var(--berry)}
+.feedback{margin-top:14px;font-size:15.5px;font-weight:700;min-height:22px}
+.feedback.err{color:var(--berry)}
+.feedback.ok{color:var(--leaf)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.locked{opacity:.42;pointer-events:none;filter:grayscale(.6)}
+.center{text-align:center}
+
+/* indices */
+.hintbar{margin-top:16px;border-top:1px dashed var(--rule);padding-top:12px}
+.hintbar .ht{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint);font-weight:700}
+.hints{display:grid;gap:7px;margin-top:8px}
+.hints div{background:var(--kf-soft);border-left:3px solid var(--kf);padding:9px 13px;font-size:15.5px}
+
+
+/* oeufs */
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.nestinfo{width:100%;min-width:520px;border-collapse:collapse;margin-top:6px;font-size:15px}
+.nestinfo th,.nestinfo td{border-bottom:1px solid var(--rule);padding:8px 10px;text-align:left}
+.nestinfo th{font-family:var(--display);font-weight:700;font-size:13.5px;letter-spacing:.06em;color:var(--ink-soft);text-transform:uppercase}
+.nestinfo td:first-child{font-weight:700}
+.nestinfo td:nth-child(3),.nestinfo td:nth-child(4){white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink-soft);text-align:right}
+.nestinfo td:nth-child(4){font-weight:700;color:var(--ink)}
+.eggs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:16px}
+.eggcard{background:var(--card);border:1px solid var(--rule);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.eggcard .cradle{background:radial-gradient(120px 90px at 50% 58%, #f3ece0, #e7ded0);border-bottom:1px solid var(--rule);padding:10px 6px 4px;text-align:center}
+.eggcard .cradle svg{width:112px;height:auto}
+.eggcard .lbl{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.1em;color:var(--ink-soft)}
+.eggcard .desc{padding:12px 14px 4px;font-size:14.6px;color:var(--ink-soft);flex:1}
+.eggcard .desc b{color:var(--ink)}
+.eggcard .mm{display:inline-block;background:var(--ochre-soft);border:1px solid #e8cf94;font-weight:700;font-size:13px;padding:1px 8px;color:#7a5a12;margin-top:6px}
+.eggcard .pick{padding:10px 14px 14px}
+.eggcard select{width:100%;font-family:var(--body);font-size:14.6px;padding:9px 10px;border:1.5px solid var(--rule);background:var(--card2);color:var(--ink)}
+.eggcard select:focus{outline:none;border-color:var(--kf)}
+.eggcard.right{border-color:var(--leaf)}
+.eggcard.right select{border-color:var(--leaf);background:var(--leaf-soft);font-weight:700}
+
+/* fin */
+#screen-end.active{display:grid;place-items:center;min-height:100vh;padding:30px 0}
+.endcard{background:var(--card);border:1px solid var(--rule);box-shadow:var(--shadow);max-width:660px;padding:0 0 34px;overflow:hidden;text-align:center}
+.endcard h1{font-size:clamp(32px,5vw,48px);margin:26px 0 4px}
+.big-time{font-family:var(--display);font-weight:700;font-size:52px;color:var(--kf);letter-spacing:.03em;margin:12px 0 2px}
+.end-note{color:var(--ink-soft);font-size:15px}
+.end-quote{font-family:var(--display);font-style:italic;font-size:19px;padding:0 34px;margin-top:20px;color:var(--ink)}
+
+@media (max-width:720px){
+  body{font-size:16px}
+  .feeders{grid-template-columns:repeat(2,1fr)}
+  .hero-inner{padding:24px 20px 0}
+  .letter{padding:16px 18px}
+  .wordbox input{width:46px;height:58px;font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= BARRE ================= -->
+<div id="topbar">
+  <div class="topbar-in">
+    <div class="steps">
+      <div class="step now" data-step="1"><span class="rn">I</span> Identification</div>
+      <div class="step" data-step="2"><span class="rn">II</span> Œufs</div>
+      <div class="step" data-step="3"><span class="rn">III</span> Mangeoires</div>
+      <div class="step" data-step="4"><span class="rn">IV</span> Carnet chiffré</div>
+    </div>
+    <div id="clock">00:00</div>
+  </div>
+</div>
+
+<!-- ================= TITRE ================= -->
+<section id="screen-title" class="screen active">
+  <div class="wrap">
+  <div class="hero">
+    <div class="hero-band">
+      <span class="k">Escape game ornithologique</span>
+      <span class="r">≈ 20 minutes · 4 planches</span>
+    </div>
+    <div class="hero-inner">
+      <h1>Le Carnet du Professeur Corvus</h1>
+      <p class="lede">Cabinet d'ornithologie — il vous a enfermé, et laissé de quoi sortir.</p>
+      <div class="letter">
+        « Vous voici dans mon cabinet, et la porte ne s'ouvrira qu'à un mot.<br><br>
+        Ce mot, je ne l'ai écrit nulle part : il est <b>réparti entre six oiseaux</b>.
+        Nommez-les d'abord — un naturaliste qui ne sait pas nommer ne sait rien.
+        Mon tiroir à œufs puis ma volière vous diront ensuite comment lire ce qu'ils portent.<br><br>
+        Quatre planches, et vous êtes dehors. »
+        <div style="text-align:right;font-style:italic;margin-top:10px">— A. Corvus</div>
+      </div>
+      <div class="facts">
+        <div class="fact"><div class="n">6</div><div class="t">espèces à identifier, d'après leurs critères de terrain</div></div>
+        <div class="fact"><div class="n">3</div><div class="t">énigmes de déduction, à solution unique</div></div>
+        <div class="fact"><div class="n">1</div><div class="t">chiffre final nettement plus retors</div></div>
+      </div>
+      <button class="btn gold" id="go">Ouvrir le carnet</button>
+    </div>
+  </div>
+  </div>
+</section>
+
+<!-- ================= PLANCHE I ================= -->
+<section id="screen-1" class="screen">
+  <div class="wrap">
+    <div class="plate-head">
+      <span class="plate-num">Planche I</span>
+      <div>
+        <h2>Six spécimens à nommer</h2>
+        <p class="sub">Chaque planche porte ses critères de terrain : silhouette, plumage, posture, milieu.
+        Attribuez à chacune son espèce — chaque nom ne sert qu'une fois.</p>
+      </div>
+    </div>
+    <div class="specimens" id="specimens"></div>
+    <div class="actions">
+      <button class="btn" id="check1">Valider les six déterminations</button>
+      <span id="score1" style="font-weight:700;color:var(--ink-soft)"></span>
+    </div>
+    <div class="feedback" id="fb1"></div>
+    <div class="hintbar" data-hints="p1"></div>
+  </div>
+</section>
+
+<!-- ================= PLANCHE II — ŒUFS ================= -->
+<section id="screen-2" class="screen">
+  <div class="wrap">
+    <div class="plate-head">
+      <span class="plate-num">Planche II</span>
+      <div>
+        <h2>Le tiroir à œufs</h2>
+        <p class="sub">Six coquilles dans leur écrin de velours, et le professeur a effacé les étiquettes.
+        Son carnet de nidification et cinq notes suffisent à rendre chaque œuf à son espèce.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Carnet de nidification</h3>
+      <div class="tablewrap">
+      <table class="nestinfo">
+        <thead><tr><th>Espèce</th><th>Emplacement du nid</th><th>Longueur</th><th>Poids</th></tr></thead>
+        <tbody>
+          <tr><td>Grimpereau des jardins</td><td>fente close, derrière une écorce décollée</td><td>12,5 cm</td><td>10 g</td></tr>
+          <tr><td>Chardonneret élégant</td><td>coupe soignée à la fourche d'un arbre, à découvert</td><td>13 cm</td><td>16 g</td></tr>
+          <tr><td>Sittelle torchepot</td><td>trou d'arbre, entrée maçonnée de boue jusqu'à ne laisser qu'un judas</td><td>14 cm</td><td>22 g</td></tr>
+          <tr><td>Bouvreuil pivoine</td><td>plateforme de brindilles dans un buisson dense</td><td>16 cm</td><td>24 g</td></tr>
+          <tr><td>Martin-pêcheur d'Europe</td><td>terrier creusé au flanc d'une berge</td><td>17 cm</td><td>40 g</td></tr>
+          <tr><td>Bergeronnette des ruisseaux</td><td>anfractuosité ouverte d'un mur, au bord d'une eau vive</td><td>19 cm</td><td>18 g</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="scroll-note" style="margin-top:14px">
+      <b>En marge du carnet —</b> « Ne jugez jamais un œuf à la <b>longueur</b> de sa mère : la bergeronnette
+      doit près de la moitié de la sienne à sa seule queue, et ne pèse pas plus qu'un chardonneret bien nourri.
+      C'est la <b>masse</b> de l'oiseau, non sa longueur, qui commande la taille de l'œuf. »
+    </div>
+    <ul class="clue-list" style="margin-top:18px">
+      <li><span class="rn">I.</span> Trois de ces œufs ont gardé un <b>fond franchement blanc</b> : ce sont ceux des espèces qui pondent au fond d'un <b>boyau ou d'un trou clos</b>, là où nulle lumière n'entre. Les trois autres, à fond teinté, reviennent aux nids exposés au jour.</li>
+      <li><span class="rn">II.</span> Un seul œuf est <b>parfaitement immaculé et presque sphérique</b> : celui du creuseur de terrier.</li>
+      <li><span class="rn">III.</span> Des deux autres œufs blancs, <b>le plus petit</b> appartient à celle <b>des deux espèces restantes</b> qui est la <b>plus légère</b>.</li>
+      <li><span class="rn">IV.</span> Parmi les œufs teintés, un seul est <b>moucheté uniformément sur toute la coquille</b>, sans que le gros bout se distingue : il revient à la seule de ces trois espèces qui <b>ne bâtit pas son nid dans la végétation</b>, mais se loge dans une anfractuosité.</li>
+      <li><span class="rn">V.</span> Des deux œufs teintés restants (une fois écarté celui de la note IV), <b>le plus grand</b> revient à celle <b>des deux espèces restantes</b> qui est la <b>plus lourde</b> — et non au plus lourd de tous mes oiseaux.</li>
+    </ul>
+
+    <div class="eggs" id="eggs"></div>
+    <div class="actions">
+      <button class="btn" id="check2">Vérifier les attributions</button>
+      <span style="font-size:14.5px;color:var(--ink-soft)">Le carnet indiquera <b>combien</b> d'œufs sont bien placés — pas lesquels.</span>
+    </div>
+    <div class="feedback" id="fb2"></div>
+    <div id="egg-note" style="display:none">
+      <div class="scroll-note">
+        <b>Au crayon, sous chaque coquille —</b> un chiffre romain. Le professeur avait numéroté ses fiches :
+        <b>I</b> grimpereau · <b>II</b> sittelle · <b>III</b> chardonneret · <b>IV</b> martin-pêcheur ·
+        <b>V</b> bergeronnette · <b>VI</b> bouvreuil. Notez-les : ils resserviront.
+      </div>
+      <div class="actions"><button class="btn gold" id="to3">Passer aux mangeoires</button></div>
+    </div>
+    <div class="hintbar" data-hints="p2"></div>
+  </div>
+</section>
+
+<!-- ================= PLANCHE III ================= -->
+<section id="screen-3" class="screen">
+  <div class="wrap">
+    <div class="plate-head">
+      <span class="plate-num">Planche III</span>
+      <div>
+        <h2>Les cinq mangeoires</h2>
+        <p class="sub">Le professeur alignait cinq mangeoires le long de son mur, numérotées de gauche à droite.
+        Son carnet ne donne que quatre observations — elles suffisent à tout reconstituer.</p>
+      </div>
+    </div>
+    <ul class="clue-list">
+      <li><span class="rn">I.</span> Le chardonneret occupe la mangeoire immédiatement à droite de celle du bouvreuil.</li>
+      <li><span class="rn">II.</span> Deux mangeoires exactement <b>s'intercalent entre</b> celle de la mésange et celle du verdier.</li>
+      <li><span class="rn">III.</span> Le bouvreuil est plus à gauche que la sittelle.</li>
+      <li><span class="rn">IV.</span> La mésange n'occupe pas la mangeoire de gauche.</li>
+    </ul>
+    <div class="feeders" id="feeders"></div>
+    <div class="actions">
+      <button class="btn" id="check3">Vérifier la disposition</button>
+    </div>
+    <div class="feedback" id="fb3"></div>
+    <div id="rule-note" style="display:none">
+      <div class="scroll-note">
+        <b>Épinglé sous la mangeoire de la sittelle —</b> « Pour lire mon dernier mot :
+        dans le <b>premier mot</b> du nom de chaque espèce, relève la lettre dont le <b>rang</b> est le
+        <b>numéro de sa fiche</b>. Puis range ces six lettres <b>de l'espèce la plus courte à la plus longue</b> — du bout du bec à celui de la queue. »
+      </div>
+      <div class="actions"><button class="btn gold" id="to4">Passer au carnet chiffré</button></div>
+    </div>
+    <div class="hintbar" data-hints="p3"></div>
+  </div>
+</section>
+
+<!-- ================= PLANCHE IV ================= -->
+<section id="screen-4" class="screen">
+  <div class="wrap">
+    <div class="plate-head">
+      <span class="plate-num">Planche IV</span>
+      <div>
+        <h2>Le carnet chiffré <span style="font-family:var(--body);font-size:13px;font-weight:700;color:var(--berry);border:1.5px solid var(--berry);padding:3px 8px;vertical-align:middle;margin-left:6px">LA DIFFICILE</span></h2>
+        <p class="sub">Voici vos six fiches, chacune avec son numéro de fiche et sa longueur.
+        Appliquez la règle épinglée sous la mangeoire.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Fiches du cabinet</h3>
+      <div class="cipher-grid" id="cipher-grid"></div>
+      <div class="scroll-note" style="margin-top:6px">
+        « Dans le <b>premier mot</b> du nom, la lettre dont le <b>rang</b> est le <b>numéro de fiche</b>.
+        Puis les six lettres, <b>de la plus courte espèce à la plus longue</b> (longueur totale, bec compris). »
+      </div>
+    </div>
+    <div class="panel center">
+      <h3>La serrure de la porte</h3>
+      <p style="color:var(--ink-soft);font-size:15.5px">Six lettres.</p>
+      <div class="wordbox" id="wordbox"></div>
+      <div class="actions" style="justify-content:center">
+        <button class="btn gold" id="check4">Ouvrir la porte</button>
+      </div>
+      <div class="feedback" id="fb4"></div>
+    </div>
+    <div class="hintbar" data-hints="p4"></div>
+  </div>
+</section>
+
+<!-- ================= FIN ================= -->
+<section id="screen-end" class="screen">
+  <div class="wrap" style="display:grid;place-items:center">
+  <div class="endcard">
+    <div class="hero-band"><span class="k">La porte s'ouvre</span><span class="r">Cabinet Corvus</span></div>
+    <h1>Dehors</h1>
+    <div class="big-time" id="endtime">00:00</div>
+    <div class="end-note" id="endnote"></div>
+    <p class="end-quote">« La gaieté, mon cher : voilà ce que six oiseaux bien nommés finissent toujours par épeler.
+    Vous savez regarder — c'est tout ce que je demandais. »<br><span style="font-style:normal;font-size:15px;color:var(--ink-soft)">— A. Corvus</span></p>
+    <div style="margin-top:22px"><button class="btn ghost" id="replay">Rejouer</button></div>
+  </div>
+  </div>
+</section>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+
+/* ===================== PLANCHES D'ESPÈCES ===================== */
+const ART={
+martin:`<svg viewBox="0 0 240 180" role="img" aria-label="Oiseau bleu et orange au très long bec, perché au-dessus de l'eau">
+<path d="M0 156 H240 V180 H0 Z" fill="#d6ecf4"/>
+<path d="M4 166 q16 -6 32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0" fill="none" stroke="#9fd0e2" stroke-width="2.4"/>
+<path d="M188 180 C184 142 192 114 208 90" fill="none" stroke="#6b7f52" stroke-width="5"/>
+<path d="M164 106 L200 118 L194 130 L160 120 Z" fill="#17708f"/>
+<ellipse cx="132" cy="98" rx="45" ry="36" fill="#e08a41"/>
+<path d="M104 66 C134 56 168 76 176 108 C178 116 176 122 172 126 C168 100 148 76 116 70 Z" fill="#1c86ad"/>
+<path d="M112 74 C140 76 164 94 172 120 C160 98 138 84 114 82 Z" fill="#3fb0d4"/>
+<circle cx="98" cy="72" r="28" fill="#1c86ad"/>
+<path d="M74 58 C86 44 110 42 122 54 C110 48 88 50 74 58 Z" fill="#3fb0d4"/>
+<path d="M84 84 C92 76 106 76 112 84 C106 96 90 96 84 84 Z" fill="#e08a41"/>
+<path d="M110 86 C119 82 126 88 125 97 C117 101 109 95 110 86 Z" fill="#fffefb"/>
+<path d="M72 84 C79 79 87 82 88 89 C83 95 74 92 72 84 Z" fill="#fffefb"/>
+<path d="M74 69 L14 77 L74 85 Z" fill="#22343a"/>
+<circle cx="87" cy="64" r="4.2" fill="#12252a"/>
+<path d="M136 132 l4 15 M150 130 l6 13" stroke="#c8503c" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>`,
+chardonneret:`<svg viewBox="0 0 240 180" role="img" aria-label="Petit passereau à face rouge, tête noir et blanc, aile noire barrée de jaune">
+<path d="M198 180 V122" stroke="#6b7f52" stroke-width="4" fill="none"/>
+<ellipse cx="198" cy="114" rx="12" ry="10" fill="#8fae7a"/>
+<path d="M198 104 l-7 -13 M198 104 l0 -15 M198 104 l8 -13" stroke="#a15f8f" stroke-width="3" stroke-linecap="round"/>
+<path d="M160 110 L206 126 L200 139 L156 124 Z" fill="#22343a"/>
+<path d="M186 122 l6 8 M196 126 l5 7" stroke="#fffefb" stroke-width="2.6"/>
+<ellipse cx="124" cy="100" rx="43" ry="33" fill="#d9b48a"/>
+<ellipse cx="114" cy="112" rx="30" ry="19" fill="#f5eadb"/>
+<path d="M110 80 C142 76 166 96 172 124 C152 116 126 102 110 92 Z" fill="#22343a"/>
+<path d="M114 90 C138 92 158 106 166 124 C150 112 128 100 112 96 Z" fill="#f2c31c"/>
+<circle cx="96" cy="74" r="26" fill="#fffefb"/>
+<path d="M96 48 C113 48 122 61 122 75 C122 85 118 93 110 98 C117 82 112 60 96 48 Z" fill="#22343a"/>
+<path d="M80 52 C89 45 101 45 108 50 C97 52 87 56 80 52 Z" fill="#22343a"/>
+<path d="M69 65 C76 53 92 51 101 59 C95 74 78 80 69 74 Z" fill="#c9382f"/>
+<path d="M72 67 L38 73 L72 82 Z" fill="#f0e2c6" stroke="#c0a67e" stroke-width="1.2"/>
+<circle cx="89" cy="66" r="3.6" fill="#12252a"/>
+<path d="M124 131 l3 15 M139 129 l5 14" stroke="#c9a06a" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+</svg>`,
+sittelle:`<svg viewBox="0 0 240 180" role="img" aria-label="Oiseau bleu-gris à ventre orangé descendant un tronc la tête en bas">
+<rect x="152" width="88" height="180" fill="#cdb896"/>
+<path d="M166 0 V180 M188 0 V180 M212 0 V180" stroke="#ab9270" stroke-width="2.2"/>
+<path d="M136 40 L154 20 L166 32 L148 52 Z" fill="#5f7f96"/>
+<ellipse cx="118" cy="86" rx="35" ry="30" transform="rotate(35 118 86)" fill="#e0a26a"/>
+<path d="M96 56 C126 44 156 60 160 88 C161 98 157 106 151 110 C147 84 128 64 100 60 Z" fill="#5f7f96"/>
+<circle cx="88" cy="112" r="24" fill="#e0a26a"/>
+<path d="M88 88 C105 90 116 100 118 113 C113 100 101 92 88 88 Z" fill="#5f7f96"/>
+<path d="M64 105 C76 95 93 91 108 95 C95 95 79 100 68 110 Z" fill="#5f7f96"/>
+<path d="M61 111 C76 103 97 101 111 105 L109 114 C95 110 76 112 63 118 Z" fill="#22343a"/>
+<path d="M69 124 C80 119 92 120 100 125 C92 133 77 133 69 124 Z" fill="#fffefb"/>
+<path d="M66 115 L22 131 L68 127 Z" fill="#4a5a60"/>
+<circle cx="83" cy="107" r="3.6" fill="#12252a"/>
+<path d="M134 94 l18 6 M128 112 l20 4" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round" fill="none"/>
+</svg>`,
+grimpereau:`<svg viewBox="0 0 240 180" role="img" aria-label="Petit oiseau brun strié à bec fin et courbé, grimpant un tronc, queue raide appuyée">
+<rect x="16" width="80" height="180" fill="#cdb896"/>
+<path d="M30 0 V180 M52 0 V180 M76 0 V180" stroke="#ab9270" stroke-width="2.2"/>
+<path d="M110 116 L94 170 L110 174 L124 122 Z" fill="#b08a52"/>
+<path d="M102 128 L98 164 M112 126 L110 162 M120 130 L118 158" stroke="#8d6a38" stroke-width="1.6"/>
+<ellipse cx="126" cy="100" rx="31" ry="26" transform="rotate(-30 126 100)" fill="#fffefb"/>
+<path d="M112 72 C140 64 160 84 158 112 C156 122 150 128 144 130 C146 104 133 82 112 76 Z" fill="#a4834f"/>
+<path d="M120 78 l11 6 M128 89 l11 6 M135 101 l10 6 M139 113 l9 6" stroke="#f2e7d1" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="112" cy="66" r="20" fill="#a4834f"/>
+<path d="M104 74 C112 70 123 70 129 75 C122 83 110 83 104 74 Z" fill="#fffefb"/>
+<path d="M95 61 C104 55 117 53 125 55 L124 61 C114 59 104 60 96 66 Z" fill="#f6eedb"/>
+<path d="M96 69 C84 67 73 61 64 52 C74 65 83 72 96 74 Z" fill="#5a4a34"/>
+<circle cx="107" cy="63" r="3.2" fill="#12252a"/>
+<path d="M100 92 l-14 5 M105 106 l-15 4" stroke="#8a6a3a" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+</svg>`,
+bouvreuil:`<svg viewBox="0 0 240 180" role="img" aria-label="Oiseau trapu à poitrine rose vif, calotte noire et gros bec noir">
+<path d="M38 180 C42 140 36 116 28 94" stroke="#6b7f52" stroke-width="5" fill="none"/>
+<path d="M170 104 L214 120 L208 135 L166 118 Z" fill="#22343a"/>
+<path d="M154 98 C168 98 177 107 179 118 C168 113 157 109 152 104 Z" fill="#fffefb"/>
+<ellipse cx="126" cy="100" rx="44" ry="35" fill="#d4677c"/>
+<path d="M104 68 C136 58 168 78 174 110 C176 118 174 124 170 128 C166 100 145 74 110 72 Z" fill="#8fa3b0"/>
+<path d="M114 82 C144 80 166 100 173 126 C152 114 130 98 114 92 Z" fill="#22343a"/>
+<path d="M119 91 C142 96 160 111 169 127 C154 114 134 101 117 97 Z" fill="#f4f6f2"/>
+<circle cx="98" cy="72" r="27" fill="#d4677c"/>
+<path d="M98 44 C119 44 128 60 125 75 C119 60 108 49 91 46 Z" fill="#22343a"/>
+<path d="M70 62 C79 47 100 43 115 51 C119 60 117 69 113 73 C104 62 85 58 70 62 Z" fill="#22343a"/>
+<path d="M72 67 L42 71 L72 84 Z" fill="#1a282d"/>
+<circle cx="89" cy="63" r="3.8" fill="#0d1a1e"/>
+<path d="M126 132 l3 15 M143 130 l5 14" stroke="#6a5340" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+</svg>`,
+bergeronnette:`<svg viewBox="0 0 240 180" role="img" aria-label="Oiseau à très longue queue, dos gris et dessous jaune vif, posé sur une pierre au bord de l'eau">
+<path d="M0 154 H240 V180 H0 Z" fill="#d6ecf4"/>
+<path d="M4 168 q18 -6 36 0 t36 0 t36 0 t36 0 t36 0 t36 0" fill="none" stroke="#9fd0e2" stroke-width="2.2"/>
+<ellipse cx="118" cy="154" rx="54" ry="16" fill="#b9c5be"/>
+<path d="M150 104 L234 126 L230 139 L146 118 Z" fill="#3f4f56"/>
+<path d="M164 111 L230 131" stroke="#fffefb" stroke-width="3"/>
+<ellipse cx="116" cy="100" rx="41" ry="28" fill="#f2c31c"/>
+<path d="M94 74 C124 66 154 84 158 110 C160 118 156 124 152 126 C148 100 128 80 98 78 Z" fill="#7d8f96"/>
+<path d="M106 87 C132 85 151 100 158 122 C141 111 120 98 106 93 Z" fill="#5f7078"/>
+<circle cx="88" cy="74" r="23" fill="#7d8f96"/>
+<path d="M66 67 C77 60 92 58 101 62 L100 68 C90 65 78 66 68 72 Z" fill="#fffefb"/>
+<path d="M73 88 C84 83 96 85 101 92 C94 101 79 101 73 94 Z" fill="#22343a"/>
+<path d="M69 73 L38 77 L69 82 Z" fill="#2c3a40"/>
+<circle cx="81" cy="70" r="3.4" fill="#0d1a1e"/>
+<path d="M108 126 l2 21 M124 124 l4 21" stroke="#d99a8a" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+</svg>`
+};
+
+/* mini-icônes pour les mangeoires */
+function mini(body,head,mark){
+  return `<svg viewBox="0 0 64 64"><ellipse cx="34" cy="38" rx="19" ry="15" fill="${body}"/>
+  <path d="M46 30 L60 44 L56 50 L44 40 Z" fill="${body}"/>
+  <circle cx="22" cy="26" r="11" fill="${head}"/>${mark}
+  <path d="M12 25 L1 28 L12 31 Z" fill="#2c3a40"/><circle cx="18" cy="24" r="2" fill="#10202400"/>
+  <circle cx="18" cy="24" r="2" fill="#102024"/></svg>`;
+}
+const MINI={
+  mesange:mini("#f2c31c","#22343a",'<path d="M18 30 a7 7 0 0 0 10 -2 a8 8 0 0 1 -10 2 Z" fill="#fffefb"/><ellipse cx="20" cy="29" rx="5" ry="4" fill="#fffefb"/><path d="M40 30 C50 32 56 40 58 48 C50 40 44 35 39 34 Z" fill="#6f8fa8"/>'),
+  chardonneret:mini("#d9b48a","#fffefb",'<path d="M22 15 C29 15 33 21 32 27 C29 20 26 17 21 15 Z" fill="#22343a"/><path d="M12 24 C15 17 23 16 27 21 C24 28 16 30 12 27 Z" fill="#c9382f"/><path d="M40 30 C50 31 57 40 59 48 C50 39 44 34 39 33 Z" fill="#22343a"/><path d="M42 34 C50 37 55 43 58 49 C51 42 45 37 41 36 Z" fill="#f2c31c"/>'),
+  bouvreuil:mini("#d4677c","#d4677c",'<path d="M22 14 C31 14 35 21 33 28 C30 20 27 16 21 15 Z" fill="#22343a"/><path d="M11 23 C15 15 26 13 32 18 C33 23 32 27 30 29 C24 22 17 21 11 23 Z" fill="#22343a"/><path d="M40 30 C50 32 56 40 58 48 C50 40 44 35 39 34 Z" fill="#8fa3b0"/>'),
+  sittelle:mini("#e0a26a","#5f7f96",'<path d="M30 30 C38 26 48 28 54 34 C46 32 36 32 30 34 Z" fill="#5f7f96"/><path d="M10 24 C17 20 27 20 33 23 L32 28 C26 25 17 26 11 29 Z" fill="#22343a"/><path d="M44 30 L58 40 L54 46 L42 38 Z" fill="#5f7f96"/>'),
+  verdier:mini("#8aa63e","#9db84c",'<path d="M40 30 C50 32 56 40 58 48 C50 40 44 35 39 34 Z" fill="#5f7030"/><path d="M44 34 C51 38 55 44 58 49 C52 43 47 38 43 36 Z" fill="#f2c31c"/><path d="M12 22 L2 26 L12 30 Z" fill="#d8c79a"/>')
+};
+
+/* ===================== DONNÉES ===================== */
+const SPECIES={
+  grimpereau:{plate:1,rn:"I",len:12.5,full:"Grimpereau des jardins",key:"GRIMPEREAU",
+    note:"Minuscule et discret, il <b>grimpe le tronc en spirale, toujours vers le haut</b>, puis redescend en vol au pied de l'arbre suivant. Dessus brun finement strié, dessous blanc soyeux, <b>bec fin et nettement arqué</b>, queue raide servant d'appui."},
+  sittelle:{plate:2,rn:"II",len:14,full:"Sittelle torchepot",key:"SITTELLE",
+    note:"Trapue, sans cou, <b>queue très courte</b>. Seule espèce d'Europe à <b>descendre les troncs la tête la première</b>. Dessus bleu-gris uni, flancs orangés, <b>large bandeau noir traversant l'œil</b>, bec droit et fort."},
+  chardonneret:{plate:3,rn:"III",len:13,full:"Chardonneret élégant",key:"CHARDONNERET",
+    note:"Fringille des friches à chardons. <b>Face rouge vif</b> cernée de blanc, calotte et nuque noires, corps beige, <b>large barre alaire jaune d'or</b> sur l'aile noire, bec conique ivoire."},
+  martin:{plate:4,rn:"IV",len:17,full:"Martin-pêcheur d'Europe",key:"MARTIN",
+    note:"Silhouette compacte perchée au-dessus de l'eau vive : <b>grosse tête, bec en poignard démesuré, queue ridicule</b>. Dessus bleu turquoise éclatant, dessous roux orangé, tache blanche au cou, pattes rouge corail."},
+  bergeronnette:{plate:5,rn:"V",len:19,full:"Bergeronnette des ruisseaux",key:"BERGERONNETTE",
+    note:"Toujours au bord des eaux courantes, <b>la queue en balancier perpétuel</b>. Silhouette la plus élancée du lot : <b>queue extrêmement longue</b>, dos gris cendré, <b>dessous jaune vif</b>, sourcil blanc, bavette noire, pattes rosées."},
+  bouvreuil:{plate:6,rn:"VI",len:16,full:"Bouvreuil pivoine",key:"BOUVREUIL",
+    note:"Rondouillard et silencieux, amateur de bourgeons. <b>Calotte et face noir mat</b>, <b>bec épais et court</b>, poitrine <b>rose framboise</b>, manteau gris-bleu, croupion blanc éclatant visible à l'envol."}
+};
+const ORDER=["martin","sittelle","chardonneret","grimpereau","bouvreuil","bergeronnette"];
+const DISTRACTORS=["Guêpier d'Europe","Tarin des aulnes","Bergeronnette printanière","Pinson des arbres","Verdier d'Europe","Rougequeue noir"];
+const ALLNAMES=ORDER.map(k=>SPECIES[k].full).concat(DISTRACTORS).sort((a,b)=>a.localeCompare(b,"fr"));
+
+/* ===================== ÉTAT ===================== */
+const st={started:0,penalty:0,ended:false,done:{1:false,2:false,3:false}};
+function fmt(ms){const t=Math.max(0,Math.floor(ms/1000));return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");}
+setInterval(()=>{if(st.started&&!st.ended)$("#clock").textContent=fmt(Date.now()-st.started+st.penalty*1000);},1000);
+
+function goStep(n){
+  $$(".screen").forEach(s=>s.classList.remove("active"));
+  $("#screen-"+n).classList.add("active");
+  $$(".step").forEach(s=>{
+    const i=+s.dataset.step;
+    s.classList.toggle("now",i===n);
+    s.classList.toggle("done",st.done[i]===true&&i!==n);
+  });
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#go").addEventListener("click",()=>{
+  st.started=Date.now();$("#topbar").classList.add("on");goStep(1);
+});
+$("#replay").addEventListener("click",()=>location.reload());
+
+/* ===================== PLANCHE I ===================== */
+(function buildSpecimens(){
+  const grid=$("#specimens");
+  ORDER.forEach((k,i)=>{
+    const sp=SPECIES[k];
+    const d=document.createElement("div");
+    d.className="spec";d.dataset.key=k;
+    d.innerHTML=`<div class="fig"><span class="tag">Spécimen ${i+1}</span>${ART[k]}</div>
+      <div class="note">${sp.note}</div>
+      <div class="pick"><select aria-label="Espèce du spécimen ${i+1}">
+        <option value="">— choisir une espèce —</option>
+        ${ALLNAMES.map(n=>`<option>${n}</option>`).join("")}
+      </select></div>`;
+    grid.appendChild(d);
+  });
+  grid.addEventListener("change",()=>{
+    const picked=$$("#specimens select").map(s=>s.value).filter(Boolean);
+    const dup=picked.length!==new Set(picked).size;
+    $("#score1").textContent=dup?"⚠ un même nom est employé deux fois":"";
+  });
+})();
+$("#check1").addEventListener("click",()=>{
+  const cards=$$("#specimens .spec");
+  const vals=cards.map(c=>c.querySelector("select").value);
+  if(vals.some(v=>!v)){feedback($("#fb1"),false,"Chaque spécimen doit recevoir un nom.");return;}
+  if(new Set(vals).size!==6){feedback($("#fb1"),false,"Un même nom est employé deux fois : chaque espèce est unique.");return;}
+  let good=0;
+  cards.forEach(c=>{
+    const ok=c.querySelector("select").value===SPECIES[c.dataset.key].full;
+    if(ok)good++;
+    c.classList.toggle("right",ok);
+  });
+  if(good===6){
+    st.done[1]=true;
+    feedback($("#fb1"),true,"◆ Les six déterminations sont justes. Le tiroir des fiches s'ouvre — passons à la volière.");
+    $("#check1").disabled=true;
+    $$("#specimens select").forEach(s=>s.disabled=true);
+    setTimeout(()=>goStep(2),1100);
+  } else {
+    feedback($("#fb1"),false,good+" détermination"+(good>1?"s":"")+" sur 6 — les bonnes sont désormais encadrées de vert. Reprenez les autres.");
+  }
+});
+
+
+/* ===================== PLANCHE II — ŒUFS ===================== */
+/* Coquilles dessinees : fond, mouchetures (semis deterministe), forme, brillance. */
+function eggSVG(o){
+  let seed=o.seed;
+  const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  const rx=o.rx, ry=o.ry;
+  const path=`M0,${-ry} C${rx*.62},${-ry} ${rx},${-ry*.45} ${rx},${ry*.10}`
+            +` C${rx},${ry*.70} ${rx*.58},${ry} 0,${ry}`
+            +` C${-rx*.58},${ry} ${-rx},${ry*.70} ${-rx},${ry*.10}`
+            +` C${-rx},${-ry*.45} ${-rx*.62},${-ry} 0,${-ry} Z`;
+  let sp="";
+  for(let i=0;i<o.spots;i++){
+    // uniforme : semis sur toute la coquille ; sinon : concentre vers le gros bout (bas)
+    const t=o.unif?(rnd()*1.86-.93):(.10+rnd()*.80);
+    const y=t*ry;
+    const xm=rx*Math.sqrt(Math.max(0,1-(y/ry)*(y/ry)))*.88;
+    const x=(rnd()*2-1)*xm;
+    const r=(o.unif?1.1:1.5)+rnd()*(o.unif?1.05:1.7);
+    sp+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${o.spot}" opacity="${(.5+rnd()*.45).toFixed(2)}"/>`;
+  }
+  let scr="";
+  for(let i=0;i<(o.scrawl||0);i++){
+    const y=(.25+rnd()*.5)*ry, x=(rnd()*2-1)*rx*.5;
+    scr+=`<path d="M${x.toFixed(1)},${y.toFixed(1)} q${(4+rnd()*5).toFixed(1)},${(-5+rnd()*4).toFixed(1)} ${(9+rnd()*7).toFixed(1)},${(1+rnd()*4).toFixed(1)}" fill="none" stroke="${o.scrawlColor||o.spot}" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>`;
+  }
+  return `<svg viewBox="-46 -56 92 116" role="img" aria-label="${o.alt}">
+    <ellipse cx="2" cy="${(ry+5).toFixed(0)}" rx="${(rx*.95).toFixed(0)}" ry="6" fill="#000" opacity=".10"/>
+    <defs><clipPath id="cp${o.seed}"><path d="${path}"/></clipPath>
+    <linearGradient id="g${o.seed}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${o.base}"/><stop offset="100%" stop-color="${o.shade}"/>
+    </linearGradient></defs>
+    <path d="${path}" fill="url(#g${o.seed})"/>
+    <g clip-path="url(#cp${o.seed})">${sp}${scr}</g>
+    <ellipse cx="${(-rx*.32).toFixed(1)}" cy="${(-ry*.34).toFixed(1)}" rx="${(rx*.26).toFixed(1)}" ry="${(ry*.20).toFixed(1)}" fill="#fff" opacity="${o.glossy?.6:.3}" transform="rotate(-20 ${(-rx*.32).toFixed(1)} ${(-ry*.34).toFixed(1)})"/>
+    <path d="${path}" fill="none" stroke="rgba(90,74,52,.45)" stroke-width="1.2"/>
+  </svg>`;
+}
+const EGGS=[
+  {id:"A",sp:"martin",mm:23,alt:"Œuf blanc pur, lisse et presque rond",
+   art:{seed:11,base:"#fffefa",shade:"#eee7da",rx:35,ry:38,spots:0,glossy:true},
+   desc:"Coquille <b>d'un blanc pur, sans la moindre tache</b>, très luisante, <b>presque sphérique</b>."},
+  {id:"B",sp:"grimpereau",mm:16,alt:"Petit œuf blanc à fines mouchetures rousses au gros bout",
+   art:{seed:23,base:"#fdfaf2",shade:"#eee6d6",rx:25,ry:34,spots:26,spot:"#b0603a"},
+   desc:"Fond <b>blanc</b>, <b>fines piqûres rousses</b> rassemblées en couronne au gros bout. Le plus menu du tiroir."},
+  {id:"C",sp:"sittelle",mm:19.5,alt:"Œuf blanc à taches rouge-brun marquées",
+   art:{seed:37,base:"#fffdf6",shade:"#f0e8d8",rx:30,ry:39,spots:30,spot:"#a03826"},
+   desc:"Fond <b>blanc</b>, <b>taches rouge brique franches et bien détachées</b>, plus denses vers le gros bout."},
+  {id:"D",sp:"bouvreuil",mm:20,alt:"Œuf bleu-vert à taches pourpres et griffonnages sombres",
+   art:{seed:53,base:"#c3ded6",shade:"#a6c6bd",rx:31,ry:39,spots:16,spot:"#5b3550",scrawl:4,scrawlColor:"#3a2434"},
+   desc:"Fond <b>bleu-vert pâle</b>, semé de <b>taches pourpre foncé et de griffonnages</b> presque noirs, tous au gros bout."},
+  {id:"E",sp:"chardonneret",mm:17,alt:"Œuf blanc bleuté à fines zébrures rousses",
+   art:{seed:71,base:"#eaf2ee",shade:"#d7e2dc",rx:26,ry:35,spots:12,spot:"#8d4a2c",scrawl:3,scrawlColor:"#7a3d22"},
+   desc:"Fond <b>très pâle, teinté de bleu</b>, quelques <b>points et zébrures rousses</b> clairsemés en couronne."},
+  {id:"F",sp:"bergeronnette",mm:19,alt:"Œuf chamois entièrement moucheté de brun jaune",
+   art:{seed:97,base:"#e6d6b0",shade:"#d2be96",rx:29,ry:38,spots:185,spot:"#9a7740",unif:true},
+   desc:"Fond <b>chamois</b>, <b>entièrement et régulièrement moucheté</b> de brun jaunâtre — <b>le gros bout ne se distingue pas</b>."}
+];
+const EGG_ORDER=["A","B","C","D","E","F"];
+(function buildEggs(){
+  const g=$("#eggs");
+  EGG_ORDER.forEach(id=>{
+    const e=EGGS.find(x=>x.id===id);
+    const d=document.createElement("div");
+    d.className="eggcard";d.dataset.id=id;
+    d.innerHTML=`<div class="cradle">${eggSVG(Object.assign({alt:e.alt},e.art))}<div class="lbl">Coquille ${id}</div></div>
+      <div class="desc">${e.desc}<br><span class="mm">${String(e.mm).replace(".",",")} mm</span></div>
+      <div class="pick"><select aria-label="Espèce de la coquille ${id}">
+        <option value="">— attribuer à une espèce —</option>
+        ${ORDER.map(k=>`<option value="${k}">${SPECIES[k].full}</option>`).sort().join("")}
+      </select></div>`;
+    g.appendChild(d);
+  });
+})();
+$("#check2").addEventListener("click",()=>{
+  const cards=$$("#eggs .eggcard");
+  const vals=cards.map(c=>c.querySelector("select").value);
+  if(vals.some(v=>!v)){feedback($("#fb2"),false,"Chaque coquille doit recevoir une espèce.");return;}
+  if(new Set(vals).size!==6){feedback($("#fb2"),false,"Une même espèce est attribuée à deux coquilles.");return;}
+  let good=0;
+  cards.forEach((c,i)=>{if(vals[i]===EGGS.find(e=>e.id===c.dataset.id).sp)good++;});
+  if(good===6){
+    st.done[2]=true;
+    cards.forEach(c=>c.classList.add("right"));
+    feedback($("#fb2"),true,"◆ Les six coquilles retrouvent leur espèce. Sous chacune, un chiffre romain apparaît au crayon.");
+    $("#check2").disabled=true;$$("#eggs select").forEach(s=>s.disabled=true);
+    $("#egg-note").style.display="block";
+    $$(".step").forEach(s=>{if(+s.dataset.step===2)s.classList.add("done");});
+  } else {
+    feedback($("#fb2"),false,good+(good>1?" coquilles sont bien placées":" coquille est bien placée")+" sur 6 — le carnet n'en dit pas plus.");
+  }
+});
+$("#to3").addEventListener("click",()=>goStep(3));
+
+/* ===================== PLANCHE III — MANGEOIRES ===================== */
+const FEEDBIRDS=[["mesange","Mésange charbonnière"],["chardonneret","Chardonneret élégant"],
+  ["bouvreuil","Bouvreuil pivoine"],["sittelle","Sittelle torchepot"],["verdier","Verdier d'Europe"]];
+const FEED_SOL=["verdier","bouvreuil","chardonneret","mesange","sittelle"];
+(function buildFeeders(){
+  const f=$("#feeders");
+  for(let i=0;i<5;i++){
+    const d=document.createElement("div");d.className="feeder";
+    d.innerHTML=`<div class="pos">N° ${i+1}</div><div class="slot" id="slot-${i}"></div>
+      <select data-i="${i}" aria-label="Mangeoire ${i+1}"><option value="">—</option>
+      ${FEEDBIRDS.map(b=>`<option value="${b[0]}">${b[1]}</option>`).join("")}</select>`;
+    f.appendChild(d);
+  }
+  f.addEventListener("change",e=>{
+    const i=e.target.dataset.i;
+    $("#slot-"+i).innerHTML=e.target.value?MINI[e.target.value]:"";
+  });
+})();
+$("#check3").addEventListener("click",()=>{
+  const vals=$$("#feeders select").map(s=>s.value);
+  if(vals.some(v=>!v)){feedback($("#fb3"),false,"Les cinq mangeoires doivent être occupées.");return;}
+  if(new Set(vals).size!==5){feedback($("#fb3"),false,"Deux mangeoires reçoivent la même espèce.");return;}
+  if(vals.join()===FEED_SOL.join()){
+    st.done[3]=true;
+    feedback($("#fb3"),true,"◆ Exact. Sous la mangeoire de la sittelle, une note était punaisée.");
+    $("#rule-note").style.display="block";
+    $("#check3").disabled=true;$$("#feeders select").forEach(s=>s.disabled=true);
+    $$(".step").forEach(s=>{if(+s.dataset.step===3)s.classList.add("done");});
+  } else feedback($("#fb3"),false,"Cette disposition contredit au moins une observation du carnet.");
+});
+$("#to4").addEventListener("click",()=>goStep(4));
+
+/* ===================== PLANCHE IV — CARNET CHIFFRÉ ===================== */
+(function buildCipher(){
+  const g=$("#cipher-grid");
+  ORDER.slice().sort((a,b)=>SPECIES[a].plate-SPECIES[b].plate).forEach(k=>{
+    const sp=SPECIES[k];
+    const d=document.createElement("div");d.className="cipher-cell";
+    d.innerHTML=`<div style="font-family:var(--display);font-weight:700;color:var(--ochre);font-size:18px">Fiche n° ${sp.rn}</div>
+      <div class="nm">${sp.full}</div><div class="meta">longueur ${String(sp.len).replace(".",",")} cm</div>`;
+    g.appendChild(d);
+  });
+  const wb=$("#wordbox");
+  for(let i=0;i<6;i++){
+    const inp=document.createElement("input");
+    inp.maxLength=1;inp.setAttribute("aria-label","Lettre "+(i+1));inp.autocomplete="off";
+    inp.addEventListener("input",()=>{
+      inp.value=inp.value.replace(/[^a-zA-ZÀ-ÿ]/g,"").toUpperCase();
+      if(inp.value&&i<5)wb.children[i+1].focus();
+    });
+    inp.addEventListener("keydown",e=>{
+      if(e.key==="Backspace"&&!inp.value&&i>0)wb.children[i-1].focus();
+      if(e.key==="Enter")$("#check4").click();
+    });
+    wb.appendChild(inp);
+  }
+})();
+$("#check4").addEventListener("click",()=>{
+  const w=$$("#wordbox input").map(i=>i.value).join("").toUpperCase()
+          .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  if(w.length<6){feedback($("#fb4"),false,"Six lettres sont attendues.");return;}
+  if(w==="GAIETE"){
+    st.ended=true;
+    const total=Date.now()-st.started+st.penalty*1000;
+    $("#endtime").textContent=fmt(total);
+    $("#endnote").textContent=st.penalty>0?"dont "+fmt(st.penalty*1000)+" de pénalité d'indices":"sans le moindre indice";
+    $("#topbar").classList.remove("on");
+    $$(".screen").forEach(s=>s.classList.remove("active"));
+    $("#screen-end").classList.add("active");
+    window.scrollTo({top:0});
+  } else feedback($("#fb4"),false,"« "+w+" » — la serrure ne bouge pas.");
+});
+
+/* ===================== DIVERS ===================== */
+function feedback(el,ok,msg){el.className="feedback "+(ok?"ok":"err");el.textContent=msg;}
+const HINTS={
+  p1:["Fiez-vous aux postures : un seul de ces oiseaux descend un tronc la tête en bas, un seul le grimpe en s'appuyant sur sa queue.",
+      "Les deux pièges sont la paire tronc (sittelle bleu-gris à bandeau noir / grimpereau brun strié à bec courbé) et la paire bord de l'eau (le martin-pêcheur trapu au bec-poignard / la bergeronnette élancée à longue queue jaune et grise).",
+      "De haut en bas et de gauche à droite : martin-pêcheur, sittelle, chardonneret, grimpereau, bouvreuil, bergeronnette des ruisseaux."],
+  p2:["Commencez par trier : trois fonds blancs, trois fonds teintés. Le carnet de nidification vous dit lesquelles des six espèces pondent dans le noir complet — attention, une anfractuosité ouverte n'est pas un trou clos.",
+      "Les blancs sont ceux du martin-pêcheur, de la sittelle et du grimpereau ; les teintés, ceux du chardonneret, du bouvreuil et de la bergeronnette. Les notes II à V départagent ensuite chaque paire — par le poids, jamais par la longueur.",
+      "A martin-pêcheur · B grimpereau · C sittelle · D bouvreuil · E chardonneret · F bergeronnette."],
+  p3:["L'indice II ne laisse que deux couples de positions possibles pour mésange et verdier : {1,4} ou {2,5}.",
+      "Le couple bouvreuil-chardonneret est collé : essayez chaque position de départ, puis éliminez avec III et IV.",
+      "De gauche à droite : verdier, bouvreuil, chardonneret, mésange, sittelle."],
+  p4:["« Premier mot » : pour le martin-pêcheur, on n'indexe que MARTIN ; pour la bergeronnette des ruisseaux, que BERGERONNETTE.",
+      "Fiche I → 1re lettre de GRIMPEREAU = G. Fiche II → 2e lettre de SITTELLE = I. Continuez, puis triez par longueur croissante (12,5 → 19 cm).",
+      "Les lettres sont G, I, A, T, E, E ; triées de l'espèce la plus courte à la plus longue, elles donnent GAIETE."]
+};
+$$(".hintbar").forEach(box=>{
+  const key=box.dataset.hints;let used=0;
+  box.innerHTML='<div class="ht">Coup de pouce</div><div class="hints"></div>'
+    +'<button class="btn ghost sm hbtn" style="margin-top:10px">Demander un indice (+1 min)</button>';
+  box.querySelector(".hbtn").addEventListener("click",()=>{
+    if(used>=HINTS[key].length)return;
+    const d=document.createElement("div");
+    d.textContent="Indice "+(used+1)+" — "+HINTS[key][used];
+    box.querySelector(".hints").appendChild(d);
+    used++;st.penalty+=60;
+    if(used>=HINTS[key].length)box.querySelector(".hbtn").style.display="none";
+  });
+});
+})();
+</script>
+</body>
+</html>
